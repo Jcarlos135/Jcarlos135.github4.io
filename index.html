@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Evaluación de Múltiples Proyectos</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        .hidden { display: none; }
+        .section-box { border: 1px solid #ccc; padding: 15px; margin-bottom: 20px; border-radius: 8px; }
+        .score-section { border: 1px solid #eee; padding: 10px; margin-top: 10px; border-radius: 5px; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+         h2, h3 { color: #333;}
+        h1{ background-color: rgb(62, 122, 252); padding: 1em; color: #eee;}
+    </style>
+</head>
+<body>
+    <h1 id="eva-mult">EVALUACIÓN DE MÚLTIPLES PROYECTOS</h1>
+
+    <div id="project-count-section">
+        <h2>Paso 1: Cantidad de Proyectos</h2>
+        <label>¿Cuántos proyectos deseas evaluar?</label><br>
+        <input type="number" id="num-projects" min="1" value="1"><br><br>
+        <button onclick="startEvaluation()">Comenzar Evaluación</button>
+    </div>
+
+    <div id="project-details-section" class="hidden">
+        <h2>Paso 2: Ingresar Detalles de Proyectos</h2>
+        <div id="details-container">
+        </div>
+        <button onclick="saveAllDetails()">Guardar Todos los Detalles</button>
+    </div>
+
+    <div id="scoring-section" class="hidden">
+        <h2>Paso 3: Calificación Individual de Jurado</h2>
+        <div id="scoring-container">
+        </div>
+        <button onclick="evaluateAllProjects()">Evaluar Todos los Proyectos</button>
+    </div>
+
+    <div id="results-section" class="hidden">
+        <h2>Paso 4: Resultados Finales</h2>
+        <table id="results-table">
+            <thead>
+                <tr>
+                    <th>PROYECTO</th>
+                    <th>ÁREA</th>
+                    <th>PROMEDIO</th>
+                    <th>PUESTO</th>
+                    <th>NOTAS (J1, J2, J3)</th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+        <button onclick="downloadResults()">Descargar Resultados</button>
+        <button onclick="shareOnWhatsApp()">Compartir en WhatsApp</button>
+    </div>
+</body>
+
+<script>
+    let projects = [];
+    let numProjects = 0;
+    let fileContent = "";
+
+    function startEvaluation() {
+    numProjects = parseInt(document.getElementById("num-projects").value);
+    if (isNaN(numProjects) || numProjects < 1) {
+        alert("Por favor, ingresa un número válido de proyectos.");
+        return;
+    }
+
+    document.getElementById("project-count-section").classList.add("hidden");
+    document.getElementById("project-details-section").classList.remove("hidden");
+    generateDetailForms();
+}
+
+   function generateDetailForms() {
+    const container = document.getElementById("details-container");
+    container.innerHTML = '';
+    const areas = ["CIENCIAS BÁSICAS", "CIENCIAS AMBIENTALES", "INGENIERÍA Y TECNOLOGÍA", "CIENCIAS DE LA SALUD", "CIENCIAS SOCIALES Y HUMANIDADES", "ARTES Y CULTURA", "INNOVACIÓN Y EMPRENDIMIENTO"];
+    for (let i = 0; i < numProjects; i++) {
+        let areaOptions = '';
+        areas.forEach(area => {
+            areaOptions += `<option value="${area}">${area}</option>`;
+        });
+
+        container.innerHTML += `
+            <div class="section-box">
+                <h3>Proyecto ${i + 1}</h3>
+                <label><h4>Área del proyecto:</label><br>
+                <select id="AREA-${i}">
+                    ${areaOptions}
+                </select><br><br>
+
+                <label><h4>Nombre del proyecto:</label><br>
+                <input type="text" id="proyecto-${i}"><br><br>
+                
+                <label><h4>Nombre del Jurado 1:</label><br>
+                <input type="text" id="jurado1-${i}"><br><br>
+
+                <label><h4>Nombre del Jurado 2:</label><br>
+                <input type="text" id="jurado2-${i}"><br><br>
+                
+                <label><h4>Nombre del Jurado 3:</label><br>
+                <input type="text" id="jurado3-${i}"><br><br>
+            </div>
+        `;
+    }
+}
+   function saveAllDetails() {
+    projects = [];
+    for (let i = 0; i < numProjects; i++) {
+        const Nombre  = document.getElementById(`proyecto-${i}`).value.trim().toUpperCase();
+        const AREA = document.getElementById(`AREA-${i}`).value.trim().toUpperCase();
+        const JURADO = [
+            document.getElementById(`jurado1-${i}`).value.trim().toUpperCase(),
+            document.getElementById(`jurado2-${i}`).value.trim().toUpperCase(),
+            document.getElementById(`jurado3-${i}`).value.trim().toUpperCase()
+        ];
+
+        if (!Nombre  || !AREA || JURADO.some(j => !j)) {
+            alert(`Completa todos los campos para el Proyecto ${i + 1}.`);
+            return;
+        }
+
+        projects.push({
+            Nombre ,
+            AREA,
+            JURADO,
+            NOTAS: []
+        });
+    }
+    
+    document.getElementById("project-details-section").classList.add("hidden");
+    document.getElementById("scoring-section").classList.remove("hidden");
+    generateScoringForms();
+}
+
+    function generateScoringForms() {
+    const container = document.getElementById("scoring-container");
+    container.innerHTML = '';
+    projects.forEach((project, projectIndex) => {
+        container.innerHTML += `
+            <div class="section-box">
+                <h3>NOTAS PARA EL PROYECTO: "${project.Nombre }"</h3>
+                <div class="score-section">
+                    <h4>JURADO 1: ${project.JURADO[0]}</h4>
+                    <label>Nota:</label><br>
+                    <input type="number" id="nota-${projectIndex}-0" min="0" max="100"><br>
+                </div>
+                <div class="score-section">
+                    <h4>JURADO 2: ${project.JURADO[1]}</h4>
+                    <label>Nota:</label><br>
+                    <input type="number" id="nota-${projectIndex}-1" min="0" max="100"><br>
+                </div>
+                <div class="score-section">
+                    <h4>JURADO 3: ${project.JURADO[2]}</h4>
+                    <label>Nota:</label><br>
+                    <input type="number" id="nota-${projectIndex}-2" min="0" max="100"><br>
+                </div>
+            </div>
+        `;
+    });
+}
+
+    function evaluateAllProjects() {
+    let allNotesEntered = true;
+    for (let i = 0; i < numProjects; i++) {
+        projects[i].NOTAS = [];
+        for (let j = 0; j < 3; j++) {
+            const nota = parseFloat(document.getElementById(`nota-${i}-${j}`).value);
+            if (isNaN(nota) || nota < 0 || nota > 100) {
+                alert(`Ingresa una nota válida para el Jurado ${j+1} del proyecto "${projects[i].Nombre }".`);
+                allNotesEntered = false;
+                return;
+            }
+            projects[i].NOTAS.push(nota);
+        }
+    }
+
+    if (allNotesEntered) {
+        calculateAndDisplayResults();
+    }
+}
+    function calculateAndDisplayResults() {
+    const tbody = document.getElementById("results-table").getElementsByTagName('tbody')[0];
+    tbody.innerHTML = '';
+
+    
+    projects.forEach(project => {
+        project.promedio = (project.NOTAS[0] + project.NOTAS[1] + project.NOTAS[2]) / 3;
+    });
+
+   
+    projects.sort((a, b) => b.promedio - a.promedio);
+
+   
+    fileContent = "Resultados de la Evaluación de Proyectos\n\n";
+    fileContent += "--------------------------------------------------------\n\n";
+
+    projects.forEach((project, index) => {
+        let puesto;
+        if (index === 0) {
+            puesto = "🏆 Primer Lugar";
+        } else if (index === 1) {
+            puesto = "🥈 Segundo Lugar";
+        } else if (index === 2) {
+            puesto = "🥉 Tercer Lugar";
+        } else {
+            puesto = `Sin Puesto (${index + 1}º lugar)`;
+        }
+
+   
+        const newRow = tbody.insertRow();
+        
+      
+        const notasConNombres = project.JURADO.map((jurado, i) => `${jurado}: ${project.NOTAS[i]}`).join('<BR> ');
+
+        newRow.innerHTML = `
+            <td>${project.Nombre }</td>
+            <td>${project.AREA}</td>
+            <td>${project.promedio.toFixed(2)}</td>
+            <td>${puesto}</td>
+            <td>${notasConNombres}</td>
+        `;
+
+        fileContent += `PROYECTO: ${project.Nombre }\n`;
+        fileContent += `ÁREA: ${project.AREA}\n`;
+        fileContent += `PROMEDIO: ${project.promedio.toFixed(2)}\n`;
+        fileContent += `PUESTO: ${puesto}\n`;
+        fileContent += `NOTAS:\n`;
+        project.JURADO.forEach((jurado, i) => {
+            fileContent += `  - ${jurado}: ${project.NOTAS[i]}\n`;
+        });
+        fileContent += "----------------------------------------------------\n\n";
+    });
+
+    document.getElementById("scoring-section").classList.add("hidden");
+    document.getElementById("results-section").classList.remove("hidden");
+}
+
+    
+function downloadResults() {
+    if (!fileContent) {
+        alert("Primero evalúa los proyectos para generar los resultados.");
+        return;
+    }
+
+   const proyectoGanador = projects[0].Nombre;
+    const areaProyecto = projects[0].AREA; 
+    const fileName = `resultados_${proyectoGanador.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${areaProyecto.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.txt`;
+
+    const blob = new Blob([fileContent], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+}
+    /*
+function shareOnWhatsApp() {
+    if (!fileContent) {
+        alert("Primero evalúa los proyectos para generar los resultados.");
+        return;
+    }
+    
+    let whatsappMessage = "¡RESULTADOS DE LA EVALUCIÓN DE PROYECTOS! 🎉\n\n";
+    
+    projects.forEach((project, index) => {
+        const puesto = index === 0 ? "🏆 PRIMER LUGAR" : index === 1 ? "🥈 SEGUNDO LUGAR" : index === 2 ? "🥉 TERCER LUGAR" : `${index + 1}º lugar`;
+        
+        whatsappMessage += `*${puesto}*: ${project.Nombre }\n`;
+        whatsappMessage += `ÁREA: ${project.AREA}\n`;
+        whatsappMessage += `PROMEDIO: ${project.promedio.toFixed(2)}\n`;
+        
+      
+        whatsappMessage += `NOTAS:\n`;
+        project.JURADO.forEach((jurado, i) => {
+            whatsappMessage += `  - ${jurado}: ${project.NOTAS[i]}\n`;
+        });
+        whatsappMessage += "\n"; 
+    });
+    
+    const encodedMessage = encodeURIComponent(whatsappMessage);
+    window.open(`whatsapp://send?text=${encodedMessage}`);
+}*/
+function shareOnWhatsApp() {
+    if (!fileContent) {
+        alert("Primero evalúa los proyectos para generar los resultados.");
+        return;
+    }
+    
+    const areaTitulo = projects[0].AREA ? `DE ${projects[0].AREA.toUpperCase()}` : "";  
+
+    let whatsappMessage = `¡RESULTADOS DE LA EVALUACIÓN ${areaTitulo}! 🎉\n\n`;
+
+    projects.forEach((project, index) => {
+        const puesto = index === 0 ? "🏆 PRIMER LUGAR" : index === 1 ? "🥈 SEGUNDO LUGAR" : index === 2 ? "🥉 TERCER LUGAR" : `${index + 1}º lugar`;
+
+        //whatsappMessage += `*${project.AREA.toUpperCase()}* \n `;  
+        whatsappMessage += `*${puesto}*: ${project.Nombre}\n`;
+        
+        whatsappMessage += `**ÁREA**: ${project.AREA}\n`;
+        whatsappMessage += `**PROMEDIO**: ${project.promedio.toFixed(2)}\n`;
+        
+        whatsappMessage += `**NOTAS**:\n`;
+        project.JURADO.forEach((jurado, i) => {
+            whatsappMessage += `  - ${jurado}: ${project.NOTAS[i]}\n`;
+        });
+        
+        whatsappMessage += "\n";  // Espacio entre proyectos
+    });
+    
+    const encodedMessage = encodeURIComponent(whatsappMessage);
+    window.open(`whatsapp://send?text=${encodedMessage}`);
+}
+</script>
+</html>
